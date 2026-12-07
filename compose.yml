@@ -1,4 +1,13 @@
 services:
+  haproxy:
+    image: haproxy:3.2-alpine
+    restart: unless-stopped
+    user: "0:0"
+    network_mode: host
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./certs/juice-shop.pem:/usr/local/etc/haproxy/certs/juice-shop.pem:ro
+
   juice-shop:
     image: jeanpaul60001/jeanpaul-cat:v6
     restart: unless-stopped

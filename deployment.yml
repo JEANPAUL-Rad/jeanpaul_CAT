@@ -44,6 +44,10 @@ metadata:
   name: jeanpaul-cat
 spec:
   type: NodePort
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
   selector:
     app: jeanpaul-cat
   ports:

@@ -109,6 +109,53 @@ For a detailed introduction, full list of features and architecture overview ple
 4. Browse to <http://localhost:3000> (on macOS and Windows browse to
    <http://192.168.99.100:3000> if you are using docker-machine instead of the native docker installation)
 
+### Local HTTPS with HAProxy and Minikube
+
+The local HAProxy service can terminate HTTPS for the existing Minikube Juice Shop deployment. It does not create another
+application deployment: HAProxy forwards to the `jeanpaul-cat` Kubernetes NodePort service. The mkcert certificate and
+private key stay outside the Docker image and are mounted read-only from `certs/juice-shop.pem`.
+The existing Service uses client-IP session affinity so Juice Shop's Socket.IO polling requests keep reaching the same
+replica.
+
+The certificate is local development material. Keep `certs/` private and do not expose this intentionally vulnerable
+application to the public internet.
+
+1. Start Docker and Minikube, then confirm the existing app is ready:
+
+   ```sh
+   sudo systemctl start docker
+   docker context use default
+   minikube start
+   kubectl rollout status deployment/jeanpaul-cat
+   ```
+
+2. Ensure the combined mkcert certificate exists at `certs/juice-shop.pem`. This file must contain the certificate
+   followed by its matching private key; it is ignored by Git.
+3. Check `minikube ip`. The backend in `haproxy.cfg` must use that address and the existing Service NodePort (`30081`).
+   Update only the backend server address if Minikube's IP changes.
+4. Start HAProxy and validate its configuration:
+
+   ```sh
+   docker compose up -d haproxy
+   docker compose exec haproxy haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
+   ```
+
+5. Browse to <https://localhost>. HTTP requests to <http://localhost> are redirected to HTTPS. Check the certificate
+   and HTTP response with:
+
+   ```sh
+   openssl s_client -connect localhost:443 -servername localhost </dev/null
+   curl -I http://localhost/
+   curl --cacert "$(mkcert -CAROOT)/rootCA.pem" -I https://localhost/
+   ```
+
+   If `curl` or the browser does not trust the certificate, install the mkcert local CA into the host/browser trust
+   store using `mkcert -install`; the mkcert CA private key must never be copied into this project. For a one-off
+   diagnostic only, `curl -k -I https://localhost/` skips certificate trust verification.
+
+   HAProxy binds to loopback only. If Minikube's NodePort cannot be reached from the host, or the IP changes, check
+   `minikube ip`, update the backend address, and restart HAProxy with `docker compose up -d --force-recreate haproxy`.
+
 ### Vagrant
 
 1. Install [Vagrant](https://www.vagrantup.com/downloads.html) and
