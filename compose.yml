@@ -1,17 +1,15 @@
 services:
   juice-shop:
     image: jeanpaul60001/jeanpaul-cat:v6
-    container_name: jeanpaul-cat
     restart: unless-stopped
     expose:
       - "3000"
 
   nginx:
     image: nginx:stable
-    container_name: nginx
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "18081:80"
     volumes:
       - ./ngnix.config:/etc/nginx/conf.d/default.conf:ro
     depends_on:
@@ -19,20 +17,18 @@ services:
 
   prometheus:
     image: prom/prometheus:v3.5.0
-    container_name: prometheus
     restart: unless-stopped
     ports:
-      - "9090:9090"
+      - "19091:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
 
   grafana:
     image: grafana/grafana:12.2.0
-    container_name: grafana
     restart: unless-stopped
     ports:
-      - "3001:3000"
+      - "13002:3000"
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
@@ -44,10 +40,9 @@ services:
 
   mongodb:
     image: mongo:7
-    container_name: mongodb-container
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "27018:27017"
     volumes:
       - mongo-data:/data/db
 
